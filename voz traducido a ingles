@@ -1,0 +1,94 @@
+
+import sounddevice as sd
+import numpy as np
+import scipy.io.wavfile as wav
+import speech_recognition as sr
+from googletrans import Translator
+
+import random
+
+words_by_level = {
+    "facil": ["gato", "perro", "manzana", "leche", "sol"],
+    "medio": ["banano", "escuela", "amigo", "ventana", "amarillo"],
+    "dificil": ["tecnologia", "universidad", "informacion", "pronunciacion", "imaginacion"]
+}
+
+score = 0
+errors = 0  
+
+print("==============================")
+print("   🎤 Habla como profesional")
+print("==============================")
+
+print("Selecciona la dificultad:")
+print("1. Facil")
+print("2. Medio")
+print("3. Dificil")
+
+level = input("Elige una opcion: ")
+
+if level == "1":
+    difficulty = "facil"
+elif level == "2":
+    difficulty = "medio"
+elif level == "3":
+    difficulty = "dificil"
+else:
+    print("Opcion no valida")
+
+if level in ["1", "2", "3"]:
+    word = random.choice(words_by_level[difficulty])
+    print("Tu palabra es:", word.upper())
+
+translator = Translator()
+
+translated = translator.translate(word, src="es", dest="en")
+
+correct_answer = translated.text.lower().strip()
+print("Traduccion correcta:", correct_answer)
+
+duration = 5
+sample_rate = 44100
+
+print("Habla ahora...")
+
+recording = sd.rec(
+    int(duration * sample_rate),
+    samplerate=sample_rate,
+    channels=1,
+    dtype="int16")
+
+sd.wait()
+
+wav.write("output.wav", sample_rate, recording)
+print("Grabación completa, ahora reconociendo...")
+
+recognizer = sr.Recognizer()
+
+with sr.AudioFile("output.wav") as source:
+    audio = recognizer.record(source)
+
+try:
+    recognized = recognizer.recognize_google(audio, language="en-US")
+
+    recognized = recognized.lower().strip()
+
+    print("Dijiste:", recognized)
+
+    if recognized == correct_answer:
+        print("¡CORRECTO! 🎉")
+        score += 10
+
+    else:
+        print("¡INCORRECTO! ❌")
+        print("La respuesta correcta era:", correct_answer)
+        errors += 1
+
+    print("🏆 Puntos:", score)
+    print("❌ Errores:", errors, "/ 3")
+
+except sr.UnknownValueError:
+    print("No se pudo reconocer el habla.")
+
+except sr.RequestError as e:
+    print(f"Error del servicio: {e}")
